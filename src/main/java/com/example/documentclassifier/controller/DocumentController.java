@@ -2,7 +2,6 @@ package com.example.documentclassifier.controller;
 
 import com.example.documentclassifier.dto.ApiResponse;
 import com.example.documentclassifier.dto.ClassifiedTextDTO;
-import com.example.documentclassifier.entity.ClassifiedText;
 import com.example.documentclassifier.entity.Document;
 import com.example.documentclassifier.repository.ClassifiedTextRepository;
 import com.example.documentclassifier.service.ClassificationService;

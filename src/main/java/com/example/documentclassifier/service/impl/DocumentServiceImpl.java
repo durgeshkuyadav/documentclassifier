@@ -40,7 +40,7 @@ public class DocumentServiceImpl implements DocumentService {
             return documentRepository.save(doc);
 
         } catch (Exception e) {
-            throw new RuntimeException("Error reading PDF");
+            throw new RuntimeException("Error reading PDF: " + e.getMessage());
         }
     }
 

@@ -8,4 +8,5 @@ import java.util.List;
 public interface ClassifiedTextRepository extends JpaRepository<ClassifiedText, Long> {
 
     List<ClassifiedText> findByDocumentId(Long documentId);
-}
+
+    void deleteByDocumentId(Long documentId);}

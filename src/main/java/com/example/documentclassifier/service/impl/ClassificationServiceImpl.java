@@ -23,14 +23,29 @@ public class ClassificationServiceImpl implements ClassificationService {
     @Override
     public void classifyDocument(Long documentId) {
 
-        Document document = documentRepository.findById(documentId).orElseThrow();
+        // ✅ 1. Check document exists
+        Document document = documentRepository.findById(documentId)
+                .orElseThrow(() -> new RuntimeException("Document not found with id: " + documentId));
 
         String text = document.getOriginalText();
 
-        // 🔹 Step 1: Split into sentences
+        // ✅ 2. Check empty document
+        if (text == null || text.trim().isEmpty()) {
+            throw new RuntimeException("Document is empty");
+        }
+
+        // ✅ 3. Remove old classification (avoid duplicates)
+        classifiedTextRepository.deleteByDocumentId(documentId);
+
+        // ✅ 4. Split sentences
         String[] sentences = text.split("[.!?]");
 
         List<Topic> topics = topicRepository.findAll();
+
+        // ✅ 5. Check topics exist
+        if (topics.isEmpty()) {
+            throw new RuntimeException("No topics available for classification");
+        }
 
         for (String sentence : sentences) {
 
@@ -40,8 +55,9 @@ public class ClassificationServiceImpl implements ClassificationService {
 
             String bestTopic = "UNCLASSIFIED";
             int maxScore = 0;
+            int bestKeywordCount = 0;
 
-            // 🔹 Step 2: Compare with each topic
+            // ✅ 6. Compare with topics
             for (Topic topic : topics) {
 
                 String[] keywords = topic.getKeywords().split(",");
@@ -57,13 +73,16 @@ public class ClassificationServiceImpl implements ClassificationService {
                 if (score > maxScore) {
                     maxScore = score;
                     bestTopic = topic.getTitle();
+                    bestKeywordCount = keywords.length;
                 }
             }
 
-            // 🔹 Step 3: Calculate confidence
-            double confidence = maxScore == 0 ? 0.0 : (double) maxScore / 5;
+            // ✅ 7. Correct confidence calculation
+            double confidence = (maxScore == 0 || bestKeywordCount == 0)
+                    ? 0.0
+                    : (double) maxScore / bestKeywordCount;
 
-            // 🔹 Step 4: Save result
+            // ✅ 8. Save result
             ClassifiedText result = new ClassifiedText();
             result.setDocumentId(documentId);
             result.setTextChunk(sentence.trim());

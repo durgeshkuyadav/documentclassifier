@@ -6,5 +6,5 @@ public interface ClassificationService {
 
     void classifyDocument(Long documentId);
 
-    Map<String, Object> getDashboard();   // ✅ ADD HERE
+    Map<String, Object> getDashboard();
 }

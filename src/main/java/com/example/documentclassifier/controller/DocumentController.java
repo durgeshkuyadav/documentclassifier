@@ -8,10 +8,11 @@ import com.example.documentclassifier.service.ClassificationService;
 import com.example.documentclassifier.service.DocumentService;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -20,45 +21,60 @@ public class DocumentController {
 
     @Autowired
     private DocumentService documentService;
+
     @Autowired
     private ClassificationService classificationService;
+
     @Autowired
     private ClassifiedTextRepository classifiedTextRepository;
 
-    // Upload raw text
+    //  Upload raw text
     @PostMapping("/text")
     public Document uploadText(@RequestBody String text) {
         return documentService.saveTextDocument(text);
     }
 
-    // Upload PDF
+    //  Upload PDF
+//    @Operation(summary = "Upload PDF document")
+//    @PostMapping(value = "/pdf", consumes = "multipart/form-data")
+//    public Document uploadPdf(@RequestParam("file") MultipartFile file) {
+//        return documentService.savePdfDocument(file);
+//    }
     @Operation(summary = "Upload PDF document")
-    @PostMapping("/pdf")
-    public Document uploadPdf(@RequestParam("file") MultipartFile file) {
+    @PostMapping(value = "/pdf", consumes = "multipart/form-data")
+    public Document uploadPdf(
+            @RequestPart("file") MultipartFile file
+    ) {
         return documentService.savePdfDocument(file);
     }
 
-    // Trigger classification
+    //  Trigger classification
     @PostMapping("/{id}/classify")
     public String classify(@PathVariable Long id) {
         classificationService.classifyDocument(id);
         return "Document classified successfully!";
     }
-    @GetMapping("/{id}/results")
-    public ApiResponse<List<ClassifiedTextDTO>> getResults(@PathVariable Long id) {
 
-        List<ClassifiedTextDTO> data = classifiedTextRepository.findByDocumentId(id)
-                .stream()
+    //  Pagination + DTO + Clean Response
+    @GetMapping("/{id}/results")
+    public ApiResponse<Page<ClassifiedTextDTO>> getResults(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+
+        Page<ClassifiedTextDTO> data = classifiedTextRepository
+                .findByDocumentId(id, PageRequest.of(page, size))
                 .map(ct -> new ClassifiedTextDTO(
                         ct.getTextChunk(),
                         ct.getAssignedTopic(),
                         ct.getConfidence()
-                ))
-                .toList();
+                ));
 
         return new ApiResponse<>(true, "Results fetched successfully", data);
     }
 
+    //  Dashboard API
     @GetMapping("/dashboard")
     public Map<String, Object> getDashboard() {
         return classificationService.getDashboard();
